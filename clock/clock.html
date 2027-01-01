@@ -1,103 +1,51 @@
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.json">
 <title>時計</title>
 <style>
-  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { height:100%; }
-  body {
-    background:#000; color:#fff;
-    font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;
-    display:flex; flex-direction:column; align-items:center; justify-content:center;
-    overflow:hidden; user-select:none; -webkit-user-select:none;
-    transition:background .3s,color .3s;
-  }
-  body.light { background:#f5f5f7; color:#111; }
-  body.blue  { background:#0a1628; color:#7fd4ff; }
-  body.green { background:#06150c; color:#7dffb0; }
-  body.amber { background:#180f02; color:#ffb84d; }
-  #date { font-size:clamp(18px,4.5vmin,44px); font-weight:600; opacity:.75; letter-spacing:.08em; }
-  #time {
-    font-size:min(38vw,62vh); font-weight:800; line-height:1.05;
-    font-variant-numeric:tabular-nums; letter-spacing:-.02em; white-space:nowrap;
-  }
-  #time.small { font-size:min(27vw,50vh); }
-  #sec { font-size:.38em; font-weight:700; opacity:.8; }
-  #ampm { font-size:clamp(16px,3.5vmin,34px); font-weight:700; opacity:.7; height:1.4em; }
-  #hint { position:fixed; bottom:14px; font-size:13px; opacity:.35; }
-  #panel {
-    position:fixed; inset:auto 0 0 0; background:rgba(28,28,30,.96); color:#fff;
-    padding:18px 20px calc(18px + env(safe-area-inset-bottom));
-    display:none; flex-wrap:wrap; gap:10px; justify-content:center;
-  }
-  #panel.open { display:flex; }
-  #panel button {
-    font-size:16px; font-weight:600; padding:12px 18px; border-radius:14px;
-    border:1px solid #48484a; background:#2c2c2e; color:#fff;
-  }
-  #panel button.on { background:#0a84ff; border-color:#0a84ff; }
-</style>
-</head>
-<body>
-  <div id="date">----</div>
-  <div id="time">--:--</div>
-  <div id="ampm"></div>
-  <div id="hint">タップで設定</div>
-  <div id="panel">
-    <button id="b24">24時間</button>
-    <button id="bsec">秒を表示</button>
-    <button data-theme="">黒</button>
-    <button data-theme="light">白</button>
-    <button data-theme="blue">青</button>
-    <button data-theme="green">緑</button>
-    <button data-theme="amber">橙</button>
-    <button id="bclose">閉じる</button>
-  </div>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#000;color:#fff;font-family:-apple-system,"Hiragino Sans",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;transition:background .3s,color .3s}
+#w{height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:transform 2s;padding:0 2vw}
+#d{font-size:4vmin;opacity:.75;font-weight:600}
+#t{font-size:min(19vw,58vh);font-weight:800;line-height:1.05;white-space:nowrap;font-variant-numeric:tabular-nums}
+#s{font-size:5vmin;font-weight:700;min-height:1.4em}
+#p{position:fixed;left:0;right:0;bottom:0;background:rgba(28,28,30,.97);color:#fff;padding:14px calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom));display:none;flex-wrap:wrap;gap:8px;justify-content:center}
+#p button{font-size:16px;font-weight:600;padding:10px 14px;border-radius:14px;border:1px solid #48484a;background:#2c2c2e;color:#fff}
+</style></head><body>
+<div id="w"><div id="d">----</div><div id="t">--:--:--</div><div id="s"></div></div>
+<div id="p"></div>
 <script>
-(function(){
-  var days=["日","月","火","水","木","金","土"];
-  var opt=JSON.parse(localStorage.getItem("clock-opt")||"{}");
-  opt.h24 = opt.h24!==false; opt.sec = !!opt.sec; opt.theme = opt.theme||"";
-  var timeEl=document.getElementById("time"), dateEl=document.getElementById("date"),
-      ampmEl=document.getElementById("ampm"), panel=document.getElementById("panel");
-  function save(){ localStorage.setItem("clock-opt",JSON.stringify(opt)); }
-  function apply(){
-    document.body.className=opt.theme;
-    timeEl.className=opt.sec?"small":"";
-    document.getElementById("b24").className=opt.h24?"on":"";
-    document.getElementById("bsec").className=opt.sec?"on":"";
-    save(); tick();
-  }
-  function pad(n){ return (n<10?"0":"")+n; }
-  function tick(){
-    var d=new Date(), h=d.getHours();
-    dateEl.textContent=d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日（"+days[d.getDay()]+"）";
-    if(opt.h24){ ampmEl.textContent=""; }
-    else { ampmEl.textContent=h<12?"午前":"午後"; h=h%12||12; }
-    timeEl.innerHTML=pad(h)+":"+pad(d.getMinutes())+(opt.sec?'<span id="sec">:'+pad(d.getSeconds())+"</span>":"");
-    setTimeout(tick, 1000-(Date.now()%1000)+5);
-  }
-  document.body.addEventListener("click",function(e){
-    if(e.target.closest("#panel")) return;
-    panel.classList.toggle("open");
-    document.getElementById("hint").style.display="none";
-  });
-  document.getElementById("b24").onclick=function(){ opt.h24=!opt.h24; apply(); };
-  document.getElementById("bsec").onclick=function(){ opt.sec=!opt.sec; apply(); };
-  document.getElementById("bclose").onclick=function(){ panel.classList.remove("open"); };
-  var btns=document.querySelectorAll("[data-theme]");
-  for(var i=0;i<btns.length;i++) btns[i].onclick=function(){ opt.theme=this.getAttribute("data-theme"); apply(); };
-  if("wakeLock" in navigator){
-    var lock=function(){ navigator.wakeLock.request("screen").catch(function(){}); };
-    lock(); document.addEventListener("visibilitychange",function(){ if(!document.hidden) lock(); });
-  }
-  apply();
-})();
-</script>
-</body>
-</html>
+var B=document.body,W=document.getElementById('w'),d=document.getElementById('d'),t=document.getElementById('t'),s=document.getElementById('s'),P=document.getElementById('p');
+var TH=[['黒','#000','#fff'],['白','#f5f5f7','#111'],['青','#0a1628','#7fd4ff'],['緑','#06150c','#7dffb0'],['橙','#180f02','#ffb84d']];
+var o=JSON.parse(localStorage.getItem('ck')||'{}');o.h=o.h!==0;o.th=o.th||0;o.mv=o.mv!==0;
+var mode=0,end=0,sw0=0,swb=0,swr=0;
+function save(){localStorage.setItem('ck',JSON.stringify(o))}
+function apply(){B.style.background=TH[o.th][1];B.style.color=TH[o.th][2];save()}
+function btn(l,f){var b=document.createElement('button');b.textContent=l;b.onclick=function(e){e.stopPropagation();f()};P.appendChild(b)}
+TH.forEach(function(x,i){btn(x[0],function(){o.th=i;apply()})});
+btn('24/12時間',function(){o.h=o.h?0:1;save()});
+btn('焼き付き防止',function(){o.mv=o.mv?0:1;save()});
+[1,3,5,10].forEach(function(m){btn(m+'分タイマー',function(){mode=1;end=Date.now()+m*6e4;P.style.display='none'})});
+btn('ストップウォッチ',function(){mode=2;swb=0;swr=0;P.style.display='none'});
+btn('時計に戻る',function(){mode=0;s.textContent='';P.style.display='none'});
+btn('閉じる',function(){P.style.display='none'});
+W.onclick=function(){P.style.display=P.style.display=='flex'?'none':'flex'};
+s.onclick=function(e){e.stopPropagation();if(mode==2){if(swr){swb+=Date.now()-sw0;swr=0}else{sw0=Date.now();swr=1}}};
+if(navigator.wakeLock){var lk=function(){navigator.wakeLock.request('screen').catch(function(){})};lk();document.addEventListener('visibilitychange',function(){if(!document.hidden)lk()})}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+var D='日月火水木金土';
+function p(n){return(n<10?'0':'')+n}
+function beep(){try{var C=new(window.AudioContext||window.webkitAudioContext)(),q=C.createOscillator(),v=C.createGain();q.connect(v);v.connect(C.destination);q.frequency.value=880;v.gain.value=.2;q.start();q.stop(C.currentTime+.6)}catch(e){}}
+function tick(){var x=new Date(),h=x.getHours(),ap='';if(!o.h){ap=h<12?'午前 ':'午後 ';h=h%12||12}
+d.textContent=x.getFullYear()+'/'+(x.getMonth()+1)+'/'+x.getDate()+'('+D[x.getDay()]+')';
+t.textContent=ap+p(h)+':'+p(x.getMinutes())+':'+p(x.getSeconds());
+if(mode==1){var r=end-Date.now();if(r<=0){s.textContent='タイマー終了';mode=0;beep();if(navigator.vibrate)navigator.vibrate([200,100,200])}else s.textContent='残り '+Math.floor(r/6e4)+':'+p(Math.floor(r/1e3)%60)}
+else if(mode==2){var e=swb+(swr?Date.now()-sw0:0);s.textContent=Math.floor(e/6e4)+':'+p(Math.floor(e/1e3)%60)+'.'+Math.floor(e/100)%10+(swr?'':'（タップで開始/停止）')}
+W.style.transform=o.mv?'translate('+((x.getMinutes()%5)-2)*4+'px,'+((Math.floor(x.getMinutes()/5)%5)-2)*4+'px)':'none';
+setTimeout(tick,200)}
+apply();tick();
+</script></body></html>
